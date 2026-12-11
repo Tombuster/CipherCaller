@@ -158,7 +158,7 @@ class Sender:
             while True:
                 # Get chunk
                 try:
-                    chunk = os.read(fd, self.ffmpeg_params["chunk_size"])
+                    chunk = os.read(fd, self.ffmpeg_params["chunk_size"]*self.ffmpeg_params["sample_width_bytes"])
                 except OSError as exception:
                     logger.error(f"Read from FFmpeg pipe failed: {exception}")
                     break

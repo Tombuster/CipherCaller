@@ -211,11 +211,13 @@ class Analyzer:
         ans['time']['minimum'] = {'value': transmission_time_minimum, 'index': transmission_time_minimum_index}
         ans['time']['average'] = transmission_time_average
         ans['time']['maximum'] = {'value': transmission_time_maximum, 'index': transmission_time_maximum_index}
+        
         ans['processing']['sum'] = processing_time_sum
         ans['processing']['minimum'] = {'value': processing_time_minimum, 'index': processing_time_minimum_index}
         ans['processing']['average'] = processing_time_average
         ans['processing']['maximum'] = {'value': processing_time_maximum, 'index': processing_time_maximum_index}
         ans['chunk size']['configured'] = self.config.get('ffmpeg', {}).get('chunk_size', None)
+        ans['chunk size']['times sample width'] = self.config.get('ffmpeg', {}).get('chunk_size', 0) * self.config.get('ffmpeg', {}).get('sample_width_bytes', 0)
         ans['chunk size']['minimum'] = {'value': chunk_size_minimum, 'index': chunk_size_minimum_index}
         ans['chunk size']['average'] = chunk_size_average
         ans['chunk size']['maximum'] = {'value': chunk_size_maximum, 'index': chunk_size_maximum_index}
@@ -236,6 +238,13 @@ class Analyzer:
         ans['chunks sent'] = len(timestamps)
         ans['chunks received'] = received_count
         ans['packet loss'] = 1 - received_count / len(timestamps)
+
+        # target processing time
+        if self.config.get('ffmpeg', {}).get('chunk_size', None) is not None and self.config.get('ffmpeg', {}).get('sample_rate', None) is not None:
+            ans['processing']['target'] = self.config.get('ffmpeg', {})['chunk_size'] / self.config.get('ffmpeg', {})['sample_rate']
+        else:
+            ans['processing']['target'] = 'n/a'
+
         return ans
 
     def calculate_key_exchange_stats(self, ke_timestamps) -> dict[str | Any]:
@@ -609,12 +618,13 @@ Chunks sent: {json_report['transmission']['chunks sent']}
 Chunks received: {json_report['transmission']['chunks received']}
 Packet loss: {json_report['transmission']['packet loss']*100}%
 Chunk size:
-    Configured: {json_report['transmission']['chunk size']['configured']}
-    Minimum: {json_report['transmission']['chunk size']['minimum']['value']} (chunk {json_report['transmission']['chunk size']['minimum']['index']})
-    Average: {json_report['transmission']['chunk size']['average']}
-    Maximum: {json_report['transmission']['chunk size']['maximum']['value']} (chunk {json_report['transmission']['chunk size']['maximum']['index']})
+    Configured: {json_report['transmission']['chunk size']['configured']} (Samples)
+    Times sample width: {json_report['transmission']['chunk size']['times sample width']} (Bytes; use to reference with valies below)
+    Minimum: {json_report['transmission']['chunk size']['minimum']['value']}B (chunk {json_report['transmission']['chunk size']['minimum']['index']})
+    Average: {json_report['transmission']['chunk size']['average']}B
+    Maximum: {json_report['transmission']['chunk size']['maximum']['value']}B (chunk {json_report['transmission']['chunk size']['maximum']['index']})
 Chunk processing time (end of read -> sent + received -> start of write):
-    Target:  (Maximum time available to keep up with real-time playback)
+    Target: {json_report['transmission']['processing']['target']} seconds (Maximum time available to keep up with real-time playback)
     Sum: {json_report['transmission']['processing']['sum']} seconds
     Minimum: {json_report['transmission']['processing']['minimum']['value']} seconds (chunk {json_report['transmission']['processing']['minimum']['index']})
     Average: {json_report['transmission']['processing']['average']} seconds (per chunk)
